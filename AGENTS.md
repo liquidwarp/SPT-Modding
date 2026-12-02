@@ -51,7 +51,7 @@ Checkouts are organized into `Forks` (forks I maintain), `Own` (my own mods) and
 
 - For EFT base-game code, look in `D:\SPT\EFT-Decompiled`. Each subfolder is named for the EFT executable's product version. Match the version to the instance you are investigating and read the snapshot's `README.md` for source hashes and search examples.
 - The 4.1 Fika snapshot is in `D:\SPT\EFT-Decompiled\0.16.9.5-40743-f137e819`. Use `Assembly-CSharp-Installed` for the SPT-patched client and `Assembly-CSharp-Original` for the pre-patch assembly.
-- The 5.0 BE snapshot is in `D:\SPT\EFT-Decompiled\1.3.5.1-48982-6fb17acb`. Use `Interop-Assembly-CSharp` and `Interop-Assembly-CSharp-firstpass` for types and method signatures. See its `README.md` for the available IL2CPP recovery output and its limitations.
+- The 5.0 BE snapshot is in `D:\SPT\EFT-Decompiled\1.3.5.1-48982-6fb17acb-BE-2ed6fc3-20261129`. Use `Interop-Assembly-CSharp` and `Interop-Assembly-CSharp-firstpass` for types and method signatures. See its `README.md` for the available IL2CPP recovery output and its limitations.
 - Avoid unarchiving and/or decompiling other mods unless you have no access to the corresponding source, and ask me before doing it. I don't have access EFT's base game source directly, however I do for all the mods I may have installed.
 
 ## SPT 5.0 modding tips
