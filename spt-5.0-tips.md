@@ -4,8 +4,8 @@
 
 On BE build 48982, client plugins target `net10.0` and start in `BepInEx.Unity.IL2CPP.BasePlugin.Load()`. Reference the loader assemblies in `BepInEx/core` and the generated game wrappers in `BepInEx/interop` from the target installation. Two SPT revisions can share an EFT build and still ship different wrappers.
 
-- **SPT helpers.** Reference the assemblies you use, such as `SPTushonka.Reflection.dll` and `SPTushonka.Common.dll`, from `BepInEx/plugins/sptushonka`. Use `BepInDependency` to declare a runtime dependency on `com.sptushonka.custom` when your plugin requires it. If you use SPT’s main-thread dispatcher, call `SPTushonka.Reflection.Il2Cpp.MainThread.Install(this)` in `Load()`.
-- **Unity components.** Register each custom `MonoBehaviour` with `ClassInjector.RegisterTypeInIl2Cpp<T>()` before a patch can attach it. Give the component an `IntPtr` constructor that forwards the pointer to its base class. When a `GameObject` constructor takes component types, pass `Il2CppType.Of<T>()`.
+- **SPT helpers.** Reference the assemblies you use, such as `SPTushonka.Reflection.dll` and `SPTushonka.Common.dll`, from `BepInEx/plugins/sptushonka`. Use `BepInDependency` to declare a runtime dependency on `com.sptushonka.custom` when your plugin requires it. When your plugin initializes SPT’s main-thread dispatcher, call `SPTushonka.Reflection.Il2Cpp.MainThread.Install(this)` in `Load()`.
+- **Unity components.** Register custom types before enabling patches that use them. Use `ClassInjector.RegisterTypeInIl2Cpp<T>()` for individual types, or SPT’s `Il2CppInjection.RegisterAll(typeof(Plugin).Assembly, Log)` for assembly-wide registration, substituting your plugin’s entry type. Give each injected `MonoBehaviour` an `IntPtr` constructor that forwards the pointer to its base class. When a `GameObject` constructor takes component types, pass `Il2CppType.Of<T>()`.
 - **Shared client/server source.** When both projects target .NET 10, both define `NET10_0_OR_GREATER`. If shared code needs a different type on each side, define a client-specific compilation symbol in the client project.
 
 ## Comparing native objects
@@ -24,17 +24,29 @@ internal static bool Same(IIl2CppObjectBase left, IIl2CppObjectBase right) =>
 ## Patching IL2CPP code
 
 - **Hook signatures.** Check the generated wrapper for the exact overload, argument names and types, and return type. When a native field appears as a wrapper property, read it through `__instance` in place of Harmony’s `___field` injection or `AccessTools.FieldRefAccess`. A constructor can take `Il2CppReferenceArray<T>` and `Il2CppSystem.Action`. For a native nullable result, assign `new Il2CppSystem.Nullable<T>()` to `__result` to return an empty value. If an enum argument gets boxed twice, look for a caller that takes the concrete enum type.
-- **Tasks and collections.** Match EFT’s types at the hook boundary. With `SPTushonka.Reflection.Il2Cpp`, use `.AsManaged()` to await an EFT task and `.ToIl2Cpp()` to return a managed task through a native `__result`. Use `.ToIl2CppList()` when passing a managed sequence to an EFT API that expects a native list or enumerable. Resume on Unity’s main thread before touching Unity objects.
+- **Async hooks.** A postfix on a task-returning method runs when the method returns its task. If your hook needs the completed operation, capture the native `__result` and await `__result.AsManaged()` in a managed helper. To return a managed task to EFT, use `.ToIl2Cpp()`. These conversions are available in `SPTushonka.Reflection.Il2Cpp`.
+- **Collection inputs and outputs.** Use `.ToIl2CppList()` for a managed sequence that EFT will read. When EFT fills or mutates a list, pass an `Il2CppSystem.Collections.Generic.List<T>` and read back that same instance. Converting a managed list at the call site creates a separate destination. For a repeated `NonAlloc` call, keep a reusable native list and clear it as required by the API.
+- **Native event handlers.** When an event expects an existing game method as its handler, bind the native target and method with `Il2CppSystem.Delegate.CreateDelegate(Il2CppType.Of<Il2CppSystem.Action>(), target, methodName)` and cast to the expected delegate type. Match the signature and retain the delegate for unsubscription. A fresh forwarding lambda has its own identity.
 - **Shared methods.** Unrelated property setters can share one native body. Search the recovered methods for the target’s relative virtual address (RVA) before detouring a setter. For subscriptions tied to an object’s lifetime, choose a lifecycle method with its own body and unsubscribe on disposal.
 - **Caller scope.** If the native caller inlines a helper, inspect which lower-level method it calls. When only one synchronous caller should see a change, its prefix can save the previous context in `__state` and set a thread-local context. Have the lower-level hook check that context and the relevant instance. Restore the previous value in the caller’s finalizer so nested calls and exceptions leave the scope intact.
 - **Pooled controls.** A pooled Unity control can outlive its managed wrapper. If you change its caption or state, retain the wrapper and original values until you restore them on row reuse or screen close.
 - **Button availability.** EFT can calculate button availability separately from click validation. Check both paths when blocking an action. Apply the UI restriction after EFT updates the button so its own restrictions still hold.
 
+## Threads, cancellation and coroutines
+
+- **Worker threads.** For a thread-safe operation that calls IL2CPP from a managed worker, such as native serialization, scope `using var attachment = MainThread.AttachToIl2Cpp();` to the synchronous native call. Keep that scope on one thread. For UI updates or other Unity main-thread work, dispatch the operation with `MainThread.Post(...)`. Attaching a worker leaves the code running on that worker.
+- **Object lifetime.** When managed async work should end with its Unity component, bridge the native `destroyCancellationToken` by registering a managed `CancellationTokenSource.Cancel` callback. Pass the source’s token to the work and dispose the registration and source when the operation finishes. For a managed `IEnumerator` coroutine, convert the iterator at the Unity call site with `StartCoroutine(routine.ToIl2Cpp())`.
+
 ## Sending inventory commands
 
 On EFT build 48982 with SPT BE revision `a4cd1c2`, an ordinary queued inventory callback can fire before transmission. The `SendOperationRightNow` completion callback on that build runs after EFT applies `ProfileChanges`. When later code depends on updated inventory, await that completion and check the operation result before reading the inventory. Verify the order in the target build.
 
-To pass a managed command object to this API, serialize it with `System.Text.Json` and parse the JSON with the installation’s interop `Newtonsoft.Json.Linq.JObject.Parse`. Pass the resulting object to `SendOperationRightNow`. A `TaskCompletionSource<IResult>` can expose the callback as a managed task.
+Two payload forms are useful at this boundary.
+
+- **Managed command data.** Serialize the command with `System.Text.Json`, then parse it with the installation’s interop `Newtonsoft.Json.Linq.JObject.Parse`. Pass the resulting object to `SendOperationRightNow`.
+- **Typed command.** An injected `CommandWithOwner` subclass can be passed directly. Provide an `IntPtr` constructor for wrapping an existing native instance. For creation with managed `new`, use `ClassInjector.DerivedConstructorPointer<T>()`, call `DerivedConstructorBody(this)`, then invoke the required native base constructor with `ClassInjector.InvokeBaseConstructor<CommandWithOwner>(this)`. Check the serialized field names and values against the server’s expected payload.
+
+Either form can handle the `IResult` callback directly or expose it as a managed task through `TaskCompletionSource<IResult>`.
 
 ## Verifying behavior
 
