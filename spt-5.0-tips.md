@@ -55,6 +55,12 @@ In a native per-frame callback that needs the current world, resolve the `_insta
 - **Pooled controls.** A pooled Unity control can outlive its managed wrapper. If you change its caption or state, retain the wrapper and original values until you restore them on row reuse or screen close.
 - **Button availability.** EFT can calculate button availability separately from click validation. Check both paths when blocking an action. Apply the UI restriction after EFT updates the button so its own restrictions still hold.
 
+## Native patches across client revisions
+
+- **Method-relative offsets.** Resolve the exact wrapper overload and read the static field returned by `GetIl2CppMethodInfoPointerFieldForGeneratedMethod`. Verify the native declaring class and method name, then add the instruction offset to `UnityVersionHandler.Wrap((Il2CppMethodInfo*)info).MethodPointer`.
+- **Validation.** Check all sites in the loaded module before writing. For x64 `E8` calls and `E9` jumps, verify the opcode and resolved destination, since relocation can change the displacement. Verify field offsets and virtual slots against runtime metadata. Matching instructions alone cannot confirm register or stack usage.
+- **Binary compatibility.** Test the same compiled DLL on each supported client. Rebuilding can hide breaking changes. Between Il2CppInterop 1.6.11 and 1.6.19, `INativeClassStruct.VTable` changed from `IntPtr` to `VirtualInvokeData*` and `VtableCount` became `VTableCount`. To support both, use reflection at startup and handle both pointer types and spellings.
+
 ## Per-frame client performance
 
 - **Reuse values already computed by the game.** Trace the native caller to see where it passes the value you need. Reading that argument can avoid repeated IL2CPP wrapper calls. Confirm that the value reflects the correct stage of the operation, then measure elapsed time and managed allocations across the full callback.
