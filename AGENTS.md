@@ -60,6 +60,7 @@ For build-specific client porting and patching notes, see [SPT 5.0 modding tips]
 
 ## Implementation
 
+- **Client patch registration.** Use SPT's `ModulePatch` for client Harmony patches. Override `GetTargetMethod()`, mark static hooks with `[PatchPrefix]`, `[PatchPostfix]`, `[PatchFinalizer]` or `[PatchReverse]` where supported, and enable them through SPT's patch API. On 5.0, prefer `new PatchManager(this, autoPatch: true).EnablePatches()`. Do not register client patches directly with Harmony (`SPT0014`). Harmony helpers such as `AccessTools` and ordering attributes such as `[HarmonyPriority]` are fine.
 - **Harmony patch targets.** Prefer a concrete caller or override when a patch must affect only one closed generic instantiation. Mono and IL2CPP can share a native method body across reference-type arguments, so a detour can also intercept sibling instantiations. Check the resolved method and its declaring type, including when looking it up through a concrete subclass. [Harmony guidance on generics](https://harmony.pardeike.net/v2/articles/patching-edgecases.html#generics)
 - Use the same folder, code and project structure as well as build process as my other mods; see `Own/SPT-Infil` for example.
 - Avoid allocations as much as possible. In raid, the client has all garbage collection disabled.
