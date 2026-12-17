@@ -2,6 +2,22 @@
 
 ## Building a client plugin
 
+### Local installation paths
+
+Keep `SPT.5.0.local.props` and `SPT.4.1.local.props` in the common parent of `Own` and `Forks`. Set the absolute installation root for each version in its own file.
+
+```xml
+<Project>
+    <PropertyGroup>
+        <SPTPath>D:\SPT\5.0 BE 48982-64eb88e-20261215</SPTPath>
+    </PropertyGroup>
+</Project>
+```
+
+Each checkout's `Directory.Build.props` looks up the nearest matching file for its SPT version. VS Code and `./build.ps1` use this default when `SPTPath` is unset. After switching BE installations, update the 5.0 file and reload the solution. Use `./build.ps1 -SPTPath 'D:\SPT\another instance'` for a single build, including on machines without a local props file. Servitor uses the 5.0 default only for `-Install` and accepts `-InstallPath` as its override.
+
+### Client references
+
 On BE build 48982, client plugins target `net10.0` and start in `BepInEx.Unity.IL2CPP.BasePlugin.Load()`. Reference the loader assemblies in `BepInEx/core` and the generated game wrappers in `BepInEx/interop` from the target installation. Two SPT revisions can share an EFT build and still ship different wrappers. See the [4.1 to 5.0 client porting checklist](https://github.com/SP-Tushonka/wiki/blob/main/modding/SPT_50_Modding/Porting_Client_Mods_41_to_50.md).
 
 - **SPT helpers.** Reference the assemblies you use, such as `SPTushonka.Reflection.dll` and `SPTushonka.Common.dll`, from `BepInEx/plugins/sptushonka`. Use `BepInDependency` to declare a runtime dependency on `com.sptushonka.custom` when your plugin requires it. When your plugin initializes SPT’s main-thread dispatcher, call `SPTushonka.Reflection.Il2Cpp.MainThread.Install(this)` in `Load()`.
