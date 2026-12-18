@@ -4,7 +4,7 @@
 
 ### Local installation paths
 
-Keep `SPT.5.0.local.props` and `SPT.4.1.local.props` in the common parent of `Own` and `Forks`. Set the absolute installation root for each version in its own file.
+Keep `SPT.5.0.local.props` and `SPT.4.1.local.props` beside `SPT-Modding.code-workspace` in the parent directory of the mod checkouts. Set the absolute installation root for each version in its own file.
 
 ```xml
 <Project>
@@ -14,7 +14,7 @@ Keep `SPT.5.0.local.props` and `SPT.4.1.local.props` in the common parent of `Ow
 </Project>
 ```
 
-Each checkout's `Directory.Build.props` looks up the nearest matching file for its SPT version. VS Code and `./build.ps1` use this default when `SPTPath` is unset. After switching BE installations, update the 5.0 file and reload the solution. Use `./build.ps1 -SPTPath 'D:\SPT\another instance'` for a single build, including on machines without a local props file. Servitor uses the 5.0 default only for `-Install` and accepts `-InstallPath` as its override.
+My SPT mods use `Directory.Build.props` to find the nearest matching file for their SPT version. VS Code and `./build.ps1` use this default when `SPTPath` is unset. After switching BE installations, update the 5.0 file and reload the solution. Use `./build.ps1 -SPTPath 'D:\SPT\another instance'` for a single build, including on machines without a local props file. Servitor uses the 5.0 default only for `-Install` and accepts `-InstallPath` as its override.
 
 ### Client references
 

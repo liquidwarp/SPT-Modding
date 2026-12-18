@@ -43,9 +43,15 @@ And there may be other folders related to testing BE (Bleeding Edge) versions of
 DO NOT MAKE ANY MODIFICATIONS YOURSELF INTO ANY OF THE FOLDERS ABOVE.
 EXCEPTION FOR INSTALLING AND UNINSTALLING THE MOD YOU'RE WORKING ON EXCLUSIVELY WHICH YOU CAN DO FREELY.
 
-My project git checkouts live in `C:\Users\sylva\Projects`. You can make edits in this folder as needed for your work.
+My project checkouts live in `$HOME\Projects`. You can make edits in this folder as needed for your work.
 
-Checkouts are organized into `Forks` (forks I maintain), `Own` (my own mods) and `Misc` for various checkouts.
+My SPT mods and `SPT-Modding` live directly in `Projects\SPT`. Maintained forks live in `Projects\SPT\Forks` and third-party checkouts in `Projects\SPT\References`. FromSoftware projects live in `Projects\FS`.
+
+## Privacy
+
+- Use repository-relative paths in documentation and scripts. Use `$HOME` or `$env:USERPROFILE` when referring to a user profile, and keep machine-specific settings in local files outside the checkout.
+- Keep personal names, usernames, email addresses, hostnames, credentials and private game or account data out of examples, fixtures, logs and release files. Use synthetic data for tests.
+- Before sharing changes, inspect the diff and new files. For releases, check the archive contents and embedded paths in compiled assemblies, including those bundled inside executables. Map build paths to a neutral prefix when compiling release binaries.
 
 ## Investigating
 
@@ -62,7 +68,7 @@ For build-specific client porting and patching notes, see [SPT 5.0 modding tips]
 
 - **Client patch registration.** Use SPT's `ModulePatch` for client Harmony patches. Override `GetTargetMethod()`, mark static hooks with `[PatchPrefix]`, `[PatchPostfix]`, `[PatchFinalizer]` or `[PatchReverse]` where supported, and enable them through SPT's patch API. On 5.0, prefer `new PatchManager(this, autoPatch: true).EnablePatches()`. Do not register client patches directly with Harmony (`SPT0014`). Harmony helpers such as `AccessTools` and ordering attributes such as `[HarmonyPriority]` are fine.
 - **Harmony patch targets.** Prefer a concrete caller or override when a patch must affect only one closed generic instantiation. Mono and IL2CPP can share a native method body across reference-type arguments, so a detour can also intercept sibling instantiations. Check the resolved method and its declaring type, including when looking it up through a concrete subclass. [Harmony guidance on generics](https://harmony.pardeike.net/v2/articles/patching-edgecases.html#generics)
-- Use the same folder, code and project structure as well as build process as my other mods; see `Own/SPT-Infil` for example.
+- Follow the project structure and build process of my other mods. See [SPT-Catalogue](../SPT-Catalogue/) for an example.
 - Avoid allocations as much as possible. In raid, the client has all garbage collection disabled.
 - Do not use LINQ in client mods, at least not in raids.
 - Do not use null-coalescing operators on `GameObjects` since it doesn't call the override. Unless you are sure that it's not a GameObject, play it safe.
