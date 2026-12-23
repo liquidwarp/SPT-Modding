@@ -93,6 +93,25 @@ In a native per-frame callback that needs the current world, resolve the `_insta
 - **Collection inputs and outputs.** Use `.ToIl2CppList()` for a managed sequence that EFT will read. When EFT fills or mutates a list, pass an `Il2CppSystem.Collections.Generic.List<T>` and read back that same instance. Converting a managed list at the call site creates a separate destination. For a repeated `NonAlloc` call, keep a reusable native list and clear it as required by the API. Avoid LINQ in raid loops. Each element access crosses the IL2CPP boundary.
 - **Repeated reads.** If several passes can use the same snapshot, `.ToManagedList()` or `.ToManagedDictionary()` copies the collection once. The copy still contains wrappers for game objects. In hot paths, reuse a buffer to avoid allocating a collection per frame.
 
+### Array copies and cache keys on EFT 48982
+
+Check the overload in the compiled plugin and its generated wrapper in `BepInEx/interop`. On Il2CppInterop 1.6.26, converting a managed array to an IL2CPP array allocates a [native copy](https://github.com/SP-Tushonka/Il2CppInterop/blob/7a278fe168bf76837f2f9e34b14d86078da950fd/Il2CppInterop.Runtime/InteropTypes/Arrays/Il2CppStructArray.cs#L26-L29). Converting back creates a [managed copy](https://github.com/SP-Tushonka/Il2CppInterop/blob/7a278fe168bf76837f2f9e34b14d86078da950fd/Il2CppInterop.Runtime/InteropTypes/Arrays/Il2CppArrayBase.cs#L131-L139). Look for `op_Implicit` inside loops.
+
+Passing a managed `Plane[]` to `CalculateFrustumPlanes` loses the result. Unity fills a temporary copy, and each subsequent `TestPlanesAABB` gets a fresh copy of the original planes. Keep one native buffer per renderer and pass it to both calls. Test with bounds inside and outside the camera view.
+
+```csharp
+// Il2CppStructArray<T> is in Il2CppInterop.Runtime.InteropTypes.Arrays.
+private readonly Il2CppStructArray<Plane> _planes = new(6);
+
+// Update the planes once per camera, then test each candidate against them.
+private void UpdatePlanes(Camera camera) => GeometryUtility.CalculateFrustumPlanes(camera, _planes);
+private bool IntersectsFrustum(Bounds bounds) => GeometryUtility.TestPlanesAABB(_planes, bounds);
+```
+
+- **Read-only snapshots.** If a helper takes `T[]`, convert once before the loop. For example, `Renderer[] renderers = root.GetComponentsInChildren<Renderer>(true);` makes one managed copy. Using `var` here keeps the IL2CPP array and moves the copy to every call that expects `Renderer[]`.
+- **IMGUI layout.** Even `GUILayout.BeginVertical()` and `GUILayout.Button("Cancel")` can allocate an empty native array on each GUI event. Create `Il2CppReferenceArray<GUILayoutOption> noOptions = new(0);` once, then pass it explicitly to calls such as `GUILayout.BeginVertical(noOptions)`. Cache nonempty option arrays and stable `GUIContent` too. Compare warmed-up frames with the same number of draws and rows.
+- **Managed dictionary keys.** The generated `UnityEngine.Vector3` implements `Il2CppSystem.IEquatable<Vector3>`. CoreCLR looks for `System.IEquatable<Vector3>`, so a lookup can box the key and fall back to `ValueType.Equals`. The wrapper’s `GetHashCode()` also calls IL2CPP. For exact component equality, use a managed tuple such as `(float X, float Y, float Z)` or supply a managed comparer. Check the intended equality rules first.
+
 ## Patching IL2CPP code
 
 - **Porting transpilers.** A transpiler or IL manipulator sees only the managed wrapper (`SPT0005`). Trace the native call path and look for a caller or callee where a `ModulePatch` prefix or postfix can make the change.
@@ -129,6 +148,11 @@ In a native per-frame callback that needs the current world, resolve the `_insta
 - **Check whether a feature is enabled before entering managed code.** BepInEx keeps bound configuration values in memory. If native code needs a setting on every update, copy its value at startup and refresh it on `SettingChanged`. Benchmark enabled and disabled paths separately.
 - **Test fixed updates and rendering together.** Unity can run several fixed updates before rendering a frame. For time-dependent effects, define which update handles an event at a shared timestamp. Test transitions partway through a batch and check that each event is applied exactly once.
 - **Repeated events in one frame.** Two distinct starts on the same object can share a Unity timestamp. If a mod tracks which samples it has delivered, reset that state when the game restarts the effect. Test start, update, stop and start again without advancing Unity time. Then repeat the update and verify that each start produces its first sample exactly once.
+
+### Attribute callbacks and garbage collection
+
+- **Shared callbacks.** Il2CppInterop 1.6.26 [caches converted delegates by target and method](https://github.com/SP-Tushonka/Il2CppInterop/blob/7a278fe168bf76837f2f9e34b14d86078da950fd/Il2CppInterop.Runtime/DelegateSupport.cs#L320-L332). A new closure per item attribute creates a new target and a new dictionary. Share display callbacks per setting and read its current `Value` when invoked. Two rows with the same attribute ID can use different settings. Keep item-specific callbacks separate. If the item owns its callback, capture an `Il2CppSystem.WeakReference` to the native owner so the delegate does not keep the item alive.
+- **Two collectors.** Check Unity’s GC mode and collection count separately from CoreCLR’s generation counts and pause time. During asset unloading, the [1.6.26 managed root scan](https://github.com/SP-Tushonka/Il2CppInterop/blob/7a278fe168bf76837f2f9e34b14d86078da950fd/Il2CppInterop.Runtime/Injection/ManagedReferenceRoots.cs#L60-L86) calls `System.GC.Collect()`. This can end a CoreCLR no-GC region during raid setup. Verify `GCSettings.LatencyMode` again at deployment. Main-thread allocation counters miss worker allocations and native arrays.
 
 ## Threads, cancellation and coroutines
 
