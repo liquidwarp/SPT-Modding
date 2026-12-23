@@ -10,9 +10,9 @@ SPT (Single Player Tarkov or Single Player Tushonka) is a modification of the EF
 
 It has its own server, and patches the EFT Unity client.
 
-The current stable minor version of SPT is 4.1, based on beta versions of EFT.
+SPT 4.1 is based on beta versions of EFT.
 
-SPT 5.0 is in BE (BleedingEdge) stage, and is based on EFT versions 1.0 and above, which use Unity 6 and IL2CPP.
+SPT 5.0 is based on EFT 1.0 and later, which use Unity 6 and IL2CPP.
 
 Mods may have a server component, a client component, or both.
 
@@ -55,9 +55,9 @@ My SPT mods and `SPT-Modding` live directly in `Projects\SPT`. Maintained forks 
 
 ## Investigating
 
-- For EFT base-game code, look in `D:\SPT\EFT-Decompiled`. Each subfolder is named for the EFT executable's product version. Match the version to the instance you are investigating and read the snapshot's `README.md` for source hashes and search examples.
-- The 4.1 Fika snapshot is in `D:\SPT\EFT-Decompiled\0.16.9.5-40743-f137e819`. Use `Assembly-CSharp-Installed` for the SPT-patched client and `Assembly-CSharp-Original` for the pre-patch assembly.
-- The 5.0 BE snapshot is in `D:\SPT\EFT-Decompiled\1.3.5.1-48982-6fb17acb-BE-2ed6fc3-20261129`. Use `Interop-Assembly-CSharp` and `Interop-Assembly-CSharp-firstpass` for types and method signatures. See its `README.md` for the available IL2CPP recovery output and its limitations.
+- For EFT base-game code, look in `EFT-Decompiled` beside the local SPT instance folders. Match both the EFT executable's product version and the `-SPT-<version>` suffix. Read the snapshot's `README.md` for source hashes and search examples.
+- For SPT 4.1.6 (Fika), use `0.16.9.5-40743-f137e819-SPT-4.1.6`. For SPT 4.1.7, use `0.16.9.5-40743-f137e819-SPT-4.1.7`. Search `Assembly-CSharp-Installed` for the SPT-patched client and `Assembly-CSharp-Original` for the pre-patch assembly.
+- For SPT 5.0.0, use `1.3.5.1-48982-6fb17acb-SPT-5.0.0`. Search `Interop-Assembly-CSharp` and `Interop-Assembly-CSharp-firstpass` for types and method signatures. See the snapshot's `README.md` for IL2CPP recovery output and its limitations.
 - Avoid unarchiving and/or decompiling other mods unless you have no access to the corresponding source, and ask me before doing it. I don't have access EFT's base game source directly, however I do for all the mods I may have installed.
 
 ## SPT 5.0 modding tips
