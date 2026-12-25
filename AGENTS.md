@@ -62,6 +62,8 @@ My SPT mods and `SPT-Modding` live directly in `Projects\SPT`. Maintained forks 
 
 ## SPT 5.0 modding tips
 
+> **Memory leak warning.** Before adding or changing client callbacks, coroutines or injected components, read [IL2CPP memory leaks and object lifetimes](spt-5.0-tips.md#il2cpp-memory-leaks-and-object-lifetimes). On Il2CppInterop 1.6.26, managed objects can survive unsubscription, coroutine completion or GameObject destruction and keep players, inventories or screens alive.
+
 For build-specific client porting and patching notes, see [SPT 5.0 modding tips](spt-5.0-tips.md).
 
 ## Implementation
