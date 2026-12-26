@@ -12,6 +12,16 @@ Target **SPT 5.0** by default. The EFT client uses Unity 6 and IL2CPP. Assume th
 - Use source when investigating other mods. If source is unavailable, ask before unpacking or decompiling them.
 - Find the root cause and prefer the simplest fix. Ask before making incidental changes to gameplay, performance or unrelated code paths. Only stage or commit on explicit request. If staging partially, keep the staged tree buildable.
 
+## Mod documentation
+
+Read the relevant docs before editing and update them alongside the implementation. Check changed descriptions against the source and verify relative links from the file that contains them.
+
+Use the mod’s existing docs where applicable.
+
+- `README.md` explains player-facing features, requirements, settings and controls.
+- `Docs/DESIGN.md` records behavior, design decisions, compatibility findings and feature checks.
+- `Docs/PATCHES.md` lists patch targets, hook types and source links. Update entries and totals when patches change. Count each runtime target once, even when several hooks share it. List test-only hooks separately.
+
 ## Privacy
 
 - Use repository-relative paths in shared files. Resolve profile paths with `$HOME` or `$env:USERPROFILE`. Keep local settings outside version control.
@@ -21,7 +31,7 @@ Target **SPT 5.0** by default. The EFT client uses Unity 6 and IL2CPP. Assume th
 ## Building and testing
 
 - Leave in-game UI testing to human testers. Do not use Computer Use or other desktop automation to operate the game.
-- Use Windows and PowerShell 7 for builds, helpers and verification. Build mods with `./build.ps1`, never directly with `dotnet build`. Use `-Test` where supported and `-Install` only when installation is intended.
+- Use Windows, PowerShell 7 and the .NET 10 SDK. Build mods with `./build.ps1`, never directly with `dotnet build`. Run `./build.ps1 -Test` where supported. Use install switches only when installation is intended.
 - With Fika, a headless client can host raids and run bot logic. Check whether it needs the client plugin too. Never install server components on a headless client.
 - Save relevant logs before relaunching. BepInEx and SPT may overwrite them. See [verification and diagnostics](#verifying-behavior).
 
@@ -170,7 +180,7 @@ Follow [HitchScope's recording guide](../SPT-HitchScope/AGENTS.md#trace-il2cpp-r
 - Reuse a value the game already passes to the hook when it represents the right stage of the operation. Share stable callbacks across items while keeping each item's mutable state separate. For frequent delays, consider a deadline in existing state using the same clock and cancellation rules.
 - Generated wrappers can return primitives and structs without boxing. [Generic value returns](../References/SPT/Il2CppInterop/Il2CppInterop.Runtime/IL2CPP.Invoke.cs) box the first result to check size and keep boxing if the native value is larger. Measure cold and warmed-up calls separately.
 - In IMGUI, cache `GUIContent` and option arrays. Pass a shared `Il2CppReferenceArray<GUILayoutOption> noOptions = new(0)` to calls such as `GUILayout.BeginVertical(noOptions)` to avoid repeated empty native arrays.
-- For native callbacks, refresh cached settings on `SettingChanged`. Cache the `_instance` field on the closed `Singleton<GameWorld>` class and read the current reference with `il2cpp_field_static_get_value` so world replacement is visible. Verify any direct `m_CachedPtr` offset against installed Unity metadata.
+- For native callbacks, refresh cached settings on `SettingChanged`. Verify any direct `m_CachedPtr` offset against installed Unity metadata.
 - Unity can run multiple fixed updates per rendered frame. Test transitions partway through a batch and two starts on the same object at one timestamp. Reset per-effect state on each start and verify each event is applied once.
 
 ## Inventory commands
