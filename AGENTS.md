@@ -62,7 +62,11 @@ My SPT mods and `SPT-Modding` live directly in `Projects\SPT`. Maintained forks 
 
 ## SPT 5.0 modding tips
 
+> **Prevent allocations first. Make unavoidable allocations collectible second.** Design client mods for raids where Unity GC, CoreCLR GC or both may be disabled. Minimize recurring allocations on both heaps, especially per frame, per item and per event. See [client allocation priorities](spt-5.0-tips.md#client-allocation-priorities).
+
 > **Memory leak warning.** Before adding or changing client callbacks, coroutines or injected components, read [IL2CPP memory leaks and object lifetimes](spt-5.0-tips.md#il2cpp-memory-leaks-and-object-lifetimes). On Il2CppInterop 1.6.26, managed objects can survive unsubscription, coroutine completion or GameObject destruction and keep players, inventories or screens alive.
+>
+> Check the [installed Il2CppInterop revision](spt-5.0-tips.md#client-references) before relying on newer fixes. Some injected types still keep strong handles. For suspected leaks, use [HitchScope snapshots](spt-5.0-tips.md#investigating-retention-with-hitchscope).
 
 For build-specific client porting and patching notes, see [SPT 5.0 modding tips](spt-5.0-tips.md).
 
