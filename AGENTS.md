@@ -11,6 +11,7 @@ Target **SPT 5.0** by default. The EFT client uses Unity 6 and IL2CPP. Assume th
 - For EFT code, consult `EFT-Decompiled` beside the installation folders. Match the snapshot to the executable product version and `-SPT-<version>` suffix. Read its README for source hashes and recovery limits. Use `Interop-*` for signatures and patch targets and `Recovered-Assembly-*` for game logic and callers. Check the installed wrappers when interop revisions differ. Recovered code is approximate, so verify critical behavior against the matching `GameAssembly.dll`.
 - Use source when investigating other mods. If source is unavailable, ask before unpacking or decompiling them.
 - Find the root cause and prefer the simplest fix. Ask before making incidental changes to gameplay, performance or unrelated code paths. Only stage or commit on explicit request. If staging partially, keep the staged tree buildable.
+- If you suspect a bug in [BepInEx](../References/SPT/BepInXDX/) or [Il2CppInterop](../References/SPT/Il2CppInterop/), check the matching source and any relevant generated wrappers. If the defect is there, prefer fixing and testing it in that project. Keep any necessary mod workaround narrow and document why it’s needed and when to remove it.
 
 ## Mod documentation
 
