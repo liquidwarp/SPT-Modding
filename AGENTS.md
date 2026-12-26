@@ -62,6 +62,20 @@ To upgrade a development instance ahead of SPT, run `./Set-InstalledInterop.ps1 
 
 The first switch saves the original DLLs, wrappers and Unity libraries in `<SPTPath>.InteropBackup`. Further switches preserve that backup. With Tarkov closed, `./Set-InstalledInterop.ps1 -Restore` verifies and restores the original set. The [switching and rollback tests](Tests/Test-InstalledInterop.ps1) use a disposable installation and the cached packages listed in the script.
 
+### Switching BepInEx
+
+Use [Set-InstalledBepInEx.ps1](Set-InstalledBepInEx.ps1) with PowerShell 7.6 or later. Run it without arguments for status. Close Tarkov before previewing, installing or restoring. Use `-SPTPath` to select another instance.
+
+```powershell
+./Set-InstalledBepInEx.ps1
+./Set-InstalledBepInEx.ps1 -Revision HEAD -WhatIf
+./Set-InstalledBepInEx.ps1 -Revision HEAD
+```
+
+`HEAD` and commit hashes resolve in [BepInXDX](../References/SPT/BepInXDX/). Build the desired revision there with `./build.ps1 --target=Compile` or provide a complete matching set in the NuGet cache. The script replaces only the four managed BepInEx DLLs in `BepInEx/core`. Use a revision compatible with the installed native loader, .NET runtime and dependencies. Il2CppInterop, generated wrappers, configuration and plugins stay in place.
+
+The first switch preserves the original DLLs in `<SPTPath>.BepInExBackup`. Run `./Set-InstalledBepInEx.ps1 -Restore` to verify the game build and backup hashes and restore those DLLs. The [switching and rollback tests](Tests/Test-InstalledBepInEx.ps1) use a disposable instance. When measuring steady-state allocations, wait until Unity has entered its update loop. The startup hook can still be active during plugin loading.
+
 ## Client plugins
 
 Target `net10.0`. Use [Catalogue's client project](../SPT-Catalogue/Client/Catalogue.Client.csproj) and [plugin entry point](../SPT-Catalogue/Client/Plugin.cs) as examples.
